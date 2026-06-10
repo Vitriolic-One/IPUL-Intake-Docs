@@ -1,0 +1,14 @@
+# PDFs are generated from .md via pandoc + publish-docs.py — regen on demand.
+# The canonical published copies live in Drive (Intakeorama/User Guide/).
+*.pdf
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# graphify-out/ — generated artifact, not source
+# (uncomment if you want to track it; otherwise it bloats history)
+# graphify-out/
