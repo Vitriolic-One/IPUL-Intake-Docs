@@ -2,6 +2,20 @@
 
 > Version history — what changed and when.
 
+## v0.11.16 — Fix activity-detail button from SOD/EOD channel posts (views_push trigger_id race) (2026-06-15)
+
+**Why:** Bill 2026-06-15: *"the icon + #id list on the Start of day (currently showing #463 to #467) are not working as you click them — it thinks and acts like a popup should be running, but they don't."*
+
+Same shape of bug v0.11.10 → v0.11.11 hit on the auto-event review button, surfacing now on the SOD/EOD activity-grid lines. The `activity_detail_<id>` action handler tried `views_push` first and fell back to `views_open` on exception. That worked when the click originated *inside* an open modal (push had a parent view to push onto), but failed silently from *channel-post* clicks (SOD/EOD activity grid, auto-event posts): `views_push` raised because there was no parent, the fallback `views_open` then lost the race against Slack's short-lived `trigger_id` (typically a few seconds), and the user saw the "thinking" indicator with no modal ever opening.
+
+**Fix:** `_open_or_push_modal` helper in `src/slack_bot/app.py` inspects `body["container"]["type"]` BEFORE making any Slack API call. `"view"` → `views_push` (stack navigation, "Back" button). Anything else (`"message"` for channel-post clicks, or missing/unknown) → `views_open` (fresh modal, "Close" button). The previous try/except `views_push` → `views_open` pattern is gone — every code path makes exactly one Slack call, no wasted trigger_id seconds.
+
+The handler `handle_activity_detail` at `app.py:3043` now calls the helper instead of the in-line try/except, preserving the same modal block content for both branches.
+
+**Tests:** `tests/test_v011_16.py` — 11 new tests. Container type routing (`"view"` → push, `"message"` / missing / unknown → open). Trigger_id passthrough. Title + blocks passthrough. Button-label conventions (Back for push-stack, Close for open-fresh). Sanity check: every code path through the helper makes exactly one Slack call. Full suite: **603/603**.
+
+**Operationally:** intakes #463–#467 (and every future SOD/EOD activity-grid line) now open the intake detail modal correctly when clicked from a channel post. Same modal content as `/intake activity` → row → details; same Reclassify button when applicable (within the 67-hour reclassify window).
+
 ## v0.11.15 — Dual week summary line: "This week (since Mon)" + "Previous 7 days" (2026-06-15)
 
 **Why:** Looking at the status board on Monday 6/15 at the start of the week, Bill noticed that "This week" was including last Friday / Saturday / Sunday — confusing for non-technical staff who naturally read "this week" as "this calendar week starting Monday." The single-line rolling-7-day summary was conflating two different operator questions: *"where do we stand in our weekly cadence?"* and *"what's our recent volume?"*
