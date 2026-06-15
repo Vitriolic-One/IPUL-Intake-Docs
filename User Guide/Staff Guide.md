@@ -90,7 +90,7 @@ No Bell mode does **not** suppress the DM — you still get notified on every in
 | Channel | What it's for |
 |---------|--------------|
 | `#intake-review` | Where intake review cards appear for admin approval. After a button is pressed, the card collapses to a compact one-liner. Also receives daily (5pm) and Monday morning reports, and sender block confirmations. |
-| `#intake-status` | Status board — auto-updates when someone changes their status or an assignment is made. Includes **"Today's Activity"** and **"This Week"** buttons that open modals showing all intake activity (assignments, rejections, auto-filters). |
+| `#intake-status` | Status board — auto-updates when someone changes their status or an assignment is made. The board shows three count lines: **Today**, **This week (since Mon M/D)** (resets every Monday at midnight Mountain), and **Previous 7 days** (rolling). The two **"Today's Activity"** and **"This Week"** buttons open modals showing all intake activity (assignments, rejections, auto-filters). |
 
 > **Note:** `#intake-log` has been retired as of v0.8.0. All activity is now viewable through the activity modals on the `#intake-status` board.
 

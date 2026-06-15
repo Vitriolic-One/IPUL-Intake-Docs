@@ -2,6 +2,32 @@
 
 > Version history — what changed and when.
 
+## v0.11.15 — Dual week summary line: "This week (since Mon)" + "Previous 7 days" (2026-06-15)
+
+**Why:** Looking at the status board on Monday 6/15 at the start of the week, Bill noticed that "This week" was including last Friday / Saturday / Sunday — confusing for non-technical staff who naturally read "this week" as "this calendar week starting Monday." The single-line rolling-7-day summary was conflating two different operator questions: *"where do we stand in our weekly cadence?"* and *"what's our recent volume?"*
+
+**Fix:** Replace the single `This week: ...` line on the status board / SOD / EOD output with two explicit lines:
+
+```
+Today: 3 dispatched · 2 not-intake · 1 auto-filtered
+This week (since Mon 6/15): 3 dispatched · 2 not-intake · 1 auto-filtered
+Previous 7 days: 18 dispatched · 11 not-intake · 5 auto-filtered
+```
+
+The `since Mon M/D` label is in the line every day — concrete dates, no decoding. On Monday morning the two lower lines start similar (this-week begins at zero and grows); by Friday they diverge meaningfully. The Mon-start boundary resets cleanly every Monday at 00:00 Mountain time.
+
+**Implementation:**
+
+- `get_intake_stats(conn)` in `src/db/queries.py` extended with three new count keys (`since_monday_assigned`, `since_monday_rejected`, `since_monday_auto_filtered`) and a `monday_label` formatted as `"M/D"`. Existing keys preserved for backward compatibility.
+- Mon-start boundary is computed in Python from `BUSINESS_TZ` (`America/Boise`) — Python's `weekday()` (Mon=0..Sun=6) minus that-many days, midnight-zeroed, converted to UTC for comparison against the DB's UTC-naive stored timestamps. SQLite's `weekday N` modifier is forward-only and would need wrap-around arithmetic to express *"most recent past Monday including today"*, so the Python-side computation is cleaner.
+- `_format_rotation_status` in `src/slack_bot/commands.py` (the single shared formatter behind `/intake status`, the `#intake-status` pinned board, AND the SOD/EOD posts per v0.10.1) replaced the single line with three.
+
+**Operator-side principle codified:** every user-facing surface (`#intake-review`, `#intake-status`, SOD/EOD, DMs) is read by non-technical staff. Default to **explicit + plain + concrete dates** over **terse + technical**. Saved as the `feedback-clarity-for-non-technical-staff` memory entry — applies to every future UX call.
+
+**Tests:** `tests/test_v011_15.py` — 15 new tests covering version bump, new `get_intake_stats` keys, `monday_label` format, Mon-start boundary behavior across all weekday cases (Mon morning shows only today, Thursday shows Mon→now, Sunday late shows full Mon-Sun, post-midnight Mon resets), inclusive boundary at Mon 00:00 MT, rejected + auto-filtered count buckets, and end-to-end formatter integration (the three summary lines all render with the correct label). Full suite: **592/592**.
+
+**Docs:** Staff Guide + Admin Guide pick up a one-sentence note about the new two-line format. PDFs regenerated and pushed to Drive.
+
 ## v0.11.14 — FormAssembly Type 3 routes to review; Type 1/2 keep auto-dispatching (2026-06-10)
 
 **Why:** Pre-v0.11.14, every non-reply email landing in `intakes@` auto-dispatched. The FormAssembly form has three routing paths under the question *"Would you like:"*
